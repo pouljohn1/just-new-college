@@ -1,0 +1,170 @@
+---
+title: API Reference
+description: Complete reference for Homebrew College content APIs and embedded components
+tags:
+  - reference
+  - api
+  - components
+---
+
+# Homebrew College API Reference
+
+This guide documents every public surface you touch while building a Homebrew College: folder conventions, MDX frontmatter, and the interactive components you can drop into chapters and guides. Use it as the authoritative source when you add or review content.
+
+## Content Architecture
+
+The platform expects the following top-level items:
+
+```text
+home.mdx                 # College landing page
+courses/<course>/        # One folder per course
+guides/<slug>.mdx        # Stand-alone guides
+assets/                  # Images, videos, and static files
+```
+
+- `home.mdx`: Renders your public landing page. Treat it like a long-form guide—MDX is fully supported.
+- `courses/`: Each folder maps to a course slug. Courses can be flat (chapters only) or grouped into module subdirectories.
+- `guides/`: Stand-alone content. Every guide is one `.mdx` file.
+- `assets/`: Store relative media here and reference it from MDX using relative paths (e.g. `![alt](../assets/example-banner.png)`).
+
+### Course Structures
+
+| Structure | Required files | Notes |
+| --- | --- | --- |
+| Simple course | `index.mdx`, `1-chapter.mdx`, `2-chapter.mdx`, … | Chapters live directly in the course folder. Filenames become chapter slugs. |
+| Modular course | `index.mdx`, `1-module/index.mdx`, `1-module/1-chapter.mdx`, … | Nest modules (`<order>-module/`) with their own `index.mdx`, plus chapter files. You can still keep stand-alone chapters like `3-chapter-final.mdx` alongside modules. |
+
+Module folders follow a numbered, kebab-case pattern (e.g. `1-module/`, `2-module/`). Chapter filenames should start with their order index so the platform can sort them.
+
+## MDX Frontmatter Schema
+
+Every content file must begin with YAML frontmatter. The tables below list the supported fields.
+
+### Common Fields
+
+| Field | Type | Required | Applies to | Description |
+| --- | --- | --- | --- | --- |
+| `title` | string | Yes | All files | Human-readable title shown in navigation. |
+| `description` | string | Recommended | `home.mdx`, `courses/*/index.mdx`, `guides/*.mdx`, module indexes | Short teaser used in listings and SEO. |
+| `tags` | array of strings | Optional | Guides, course indexes, module indexes | Use kebab-case tags to improve discovery. |
+| `banner` | relative path | Optional | Guides, course indexes | Large hero image displayed above the title. Path is resolved relative to the MDX file. |
+
+### Courses and Modules
+
+- Course overview (`courses/<slug>/index.mdx`) **must** define `title` and typically `description`, optionally `banner` and `tags`.
+- Module overview (`courses/<slug>/<order>-module/index.mdx`) accepts the same fields as courses.
+- Chapters (`*.mdx` or `.md`) require only `title`. You can add optional metadata (e.g. `description`, `tags`) if you need custom UI on the platform.
+
+Example course layout:
+
+```mdx
+---
+title: Example course
+description: Learn about XYZ
+banner: ../assets/example-banner.png
+tags:
+  - fundamentals
+  - xyz
+---
+
+# Title
+
+Welcome to our awesome course
+```
+
+## Embedded Components
+
+Homebrew ships several MDX components that add interactivity. Components are globally available—no import statements needed.
+
+### `Woz`
+
+Conversation-style recap assistant that prompts learners to reflect on the material.
+
+| Prop | Type | Required | Description |
+| --- | --- | --- | --- |
+| `title` | string | Yes | Heading displayed above the interaction. |
+| `description` | string | Yes | Short explanation of what the assistant will do. Supports emoji. |
+| `prompt` | string | Yes | Instruction passed to the assistant. Write clear learner-facing copy. |
+
+Example:
+
+```mdx
+<Woz
+  title="Recap"
+  description="Make sure you really understand 🙃"
+  prompt="Use the Feynman method and ask me 3 questions about this chapter."
+/>
+```
+
+### `MuxPlayer`
+
+Embed a hosted video from Mux. Use when you control the underlying asset and need fast playback.
+
+| Prop | Type | Required | Description |
+| --- | --- | --- | --- |
+| `playbackId` | string | Yes | Mux playback ID from your asset dashboard. |
+
+Example:
+
+```mdx
+<MuxPlayer playbackId="02wh02ooZ7rYVqi00SiwdyNh00Z8EcsY02q00ibGgfgMpXZHc" />
+```
+
+> Need advanced controls (poster frames, autoplay, etc.)? Pass additional props supported by the Homebrew player—see the platform docs for the current list.
+
+### `YouTube`
+
+Drop in a YouTube video. Ideal for public or unlisted teaching videos already hosted on YouTube.
+
+| Prop | Type | Required | Description |
+| --- | --- | --- | --- |
+| `playbackId` | string | Yes | YouTube video ID (the string after `watch?v=`). |
+
+Example:
+
+```mdx
+<YouTube playbackId="dQw4w9WgXcQ" />
+```
+
+> Extra YouTube props (such as start/end times) mirror the embed options exposed by Homebrew. Add them as needed when the platform releases support.
+
+### `Photo`
+
+Render a responsive image while keeping frontmatter clean. Works well for inline illustrations inside chapters.
+
+| Prop | Type | Required | Description |
+| --- | --- | --- | --- |
+| `src` | string | Yes | Relative path to an asset (e.g. `../assets/hackerlight.webp`). |
+| `alt` | string | Yes | Accessible alternative text. |
+
+Example:
+
+```mdx
+<Photo src="../assets/hackerlight.webp" alt="Bright hacker workspace" />
+```
+
+For captions or additional styling, wrap `Photo` inside standard Markdown elements:
+
+```mdx
+<figure>
+  <Photo src="../assets/hackerlight.webp" alt="Bright hacker workspace" />
+  <figcaption>Team hackerlight HQ</figcaption>
+</figure>
+```
+
+## Authoring Workflow Checklist
+
+- Confirm file names use kebab-case and numbers for ordering where applicable.
+- Ensure every file begins with valid YAML frontmatter.
+- Store shared imagery in `assets/` and reference with relative paths.
+- Prefer MDX components over raw HTML for interactive elements—they render consistently across the platform.
+- Preview new content locally (via your MDX renderer) before pushing to avoid syntax surprises.
+
+## Troubleshooting & Tips
+
+- Missing frontmatter fields cause build failures. Validate YAML syntax (colon-separated key/value pairs, indentation by two spaces).
+- When embedding assets from `assets/`, double-check relative paths: from a chapter nested inside `courses/<slug>/1-module/`, the banner lives at `../../assets/...`.
+- Use meaningful `prompt` strings with `Woz`—they are surfaced directly to learners.
+- For videos, prefer `MuxPlayer` when you need analytics & access control; use `YouTube` for fastest publishing.
+
+With these interfaces documented, you can confidently extend your college with consistent, interactive content.
